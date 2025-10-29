@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador Estadístico Profesional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            background-image: linear-gradient(135deg, #eef2ff 0%, #f0f2f5 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        main { flex: 1; }
+        .main-card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .accordion-item summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .accordion-item summary:hover { background-color: #f3f4f6; }
+        .accordion-item summary::after { content: '▼'; font-size: 1rem; transition: transform 0.3s ease-in-out; }
+        .accordion-item[open] > summary::after { transform: rotate(-180deg); }
+        .accordion-content {
+            padding: 1.5rem; border: 1px solid #e5e7eb; border-top: none;
+            border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;
+        }
+        .calculation-step { margin-bottom: 1.5rem; }
+        .calculation-step h4 {
+            font-weight: 600; color: #4b5563; margin-bottom: 0.75rem;
+            border-bottom: 2px solid #10b981; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;
+        }
+        .scrollable-equation {
+            overflow-x: auto;
+            white-space: nowrap;
+            background-color: #f3f4f6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+        }
+        /* Chart Styles */
+        .chart-container { width: 100%; padding: 2.5rem 1.5rem 4rem 3.5rem; position: relative; }
+        .chart-title { text-align: center; font-size: 1.25rem; font-weight: 600; margin-bottom: 2.5rem; }
+        .y-axis-title, .x-axis-title { position: absolute; font-size: 1rem; color: #4b5563; font-weight: 500; }
+        .y-axis-title { left: -3.5rem; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+        .x-axis-title { bottom: -3.0rem; left: 50%; transform: translateX(-50%); }
+         .chart-scroll-wrapper { width: 100%; overflow-x: auto; padding-bottom: 15px; }
+        .chart { 
+            display: flex; align-items: flex-end; height: 300px;
+            border-left: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; 
+            position: relative; 
+            background-image: repeating-linear-gradient(to bottom, #f3f4f6, #f3f4f6 1px, transparent 1px, transparent 20%);
+            background-size: 100% 100%;
+            min-width: fit-content; 
+        }
+        .bar-wrapper { 
+            display: flex; flex-direction: column; align-items: center; 
+            min-width: 60px; position: relative; height:100%; border-right: 1px solid #f3f4f6; 
+            flex-shrink: 0; 
+        }
+        .bar-wrapper:last-child { border-right: none; }
+        .bar { width: 80%; border: 1px solid rgba(0,0,0,0.1); position: absolute; bottom: 0; left: 10%; border-radius: 4px 4px 0 0;}
+        .bar-label { position: absolute; top: -24px; width: 100%; text-align: center; font-size: 0.75rem; font-weight: 600; color: #1f2937; }
+        .interval-label { position: absolute; bottom: -28px; font-size: 0.75rem; color: #4b5563; left: 50%; transform: translateX(-50%); white-space: nowrap;}
+        .mean-line { position: absolute; bottom: 0; top: 0; border-left: 3px dashed #ef4444; z-index: 10;}
+        .mean-legend { 
+            position: absolute; top: 10px; right: 15px; color: #ef4444; font-size: 0.9rem; font-weight: 700; z-index: 11;
+            text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+        }
+        /* Tables */
+        .result-table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+        .result-table th, .result-table td { border: 1px solid #e5e7eb; padding: 0.5rem; text-align: center; font-size: 0.75rem; }
+        .result-table th { background-color: #f9fafb; font-weight: 600; }
+        /* WhatsApp Button */
+        .whatsapp-float { position: fixed; width: 60px; height: 60px; bottom: 40px; right: 40px; background-color: #25d366; color: #FFF; border-radius: 50px; text-align: center; font-size: 30px; box-shadow: 2px 2px 3px #999; z-index: 100; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; }
+        .whatsapp-float:hover { transform: scale(1.1); background-color: #1DA851; }
+        .whatsapp-float svg { width: 35px; height: 35px; }
+        /* Footer */
+        footer.app-footer { background-color: #111827; color: #9ca3af; padding: 2rem 1rem; margin-top: 2rem; border-top: 5px solid #4f46e5; }
+        footer.app-footer h4 { color: #e5e7eb; font-weight: 600; margin-bottom: 1rem; }
+        footer.app-footer ul { list-style: none; padding: 0; }
+        footer.app-footer a { color: #9ca3af; text-decoration: none; transition: color 0.2s; }
+        footer.app-footer a:hover { color: #e5e7eb; }
+        footer.app-footer .copyright { margin-top: 2rem; border-top: 1px solid #374151; padding-top: 1rem; font-size: 0.875rem; text-align: center; }
+        /* Animations & Utils */
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .copy-btn { background: none; border: none; cursor: pointer; color: #9ca3af; }
+        .copy-btn:hover { color: #4f46e5; }
+        .error-box {
+            background-color: #fff1f2;
+            border: 1px solid #fecaca;
+            color: #be123c;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-top: 1rem;
+        }
+        .error-box h3 {
+            font-weight: 600;
+            color: #be123c;
+        }
+        .error-box code {
+            background-color: #fee2e2;
+            padding: 0.1rem 0.25rem;
+            border-radius: 0.25rem;
+            font-family: monospace;
+        }
+
+        @media (min-width: 640px) { /* sm */
+            .result-table th, .result-table td { font-size: 0.875rem; }
+            .chart-container { padding: 2.5rem 3rem 4rem 4.5rem; }
+            .bar-label, .interval-label { font-size: 0.875rem; }
+            .whatsapp-float { bottom: 30px; right: 30px; }
+        }
+        @media (min-width: 768px) { /* md */
+            footer.app-footer { padding: 3rem 2rem; }
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4">
+
+    <main class="w-full max-w-6xl mx-auto space-y-8">
+        <div class="main-card p-6 sm:p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">Analizador Estadístico</h1>
+                <p class="text-gray-500 mt-2 text-md sm:text-lg">Una herramienta interactiva para el análisis descriptivo de datos. <br>¿Encontraste una falla o tienes sugerencias? ¡Contáctame por WhatsApp!</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div>
+                    <label for="rawData" class="block text-md font-medium text-gray-700 mb-2">Pega tu base de datos:</label>
+                    <textarea id="rawData" rows="10" class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm" placeholder="Ej: 4.68, 6.27, 7.70, 4.99... o Bueno, Malo, Regular..."></textarea>
+                </div>
+                <div class="space-y-6">
+                     <div>
+                        <label for="variableName" class="block text-md font-medium text-gray-700 mb-2">Nombre de la Variable (Requerido):</label>
+                        <input type="text" id="variableName" class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm" placeholder="Ej: Nivel de pH o Calidad de Servicio">
+                    </div>
+                     <div>
+                        <label for="histColor" class="block text-md font-medium text-gray-700 mb-2">Color del Gráfico:</label>
+                        <input type="color" id="histColor" value="#34d399" class="w-full h-14 p-1 border border-gray-300 rounded-xl cursor-pointer shadow-sm">
+                    </div>
+                    
+                    <div class="flex flex-col space-y-4">
+                        <button id="analyzeBtn" class="w-full bg-indigo-600 text-white font-bold py-4 px-4 rounded-xl hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-300 ease-in-out transform hover:scale-105 shadow-lg flex items-center justify-center">
+                            <svg id="analyzeBtnIcon" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2z"></path></svg>
+                            <span id="analyzeBtnText">Analizar</span>
+                        </button>
+                        <p class="text-xs text-gray-600 text-center">Cargar datos de ejemplo:</p>
+                        <div class="grid grid-cols-2 gap-4 w-full">
+                           <button id="loadSampleIntBtn" class="w-full bg-emerald-500 text-white font-bold py-2 px-3 rounded-xl hover:bg-emerald-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition duration-300 ease-in-out transform hover:scale-105 shadow-lg text-sm">Enteros (200)</button>
+                           <button id="loadSampleDec2Btn" class="w-full bg-teal-500 text-white font-bold py-2 px-3 rounded-xl hover:bg-teal-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition duration-300 ease-in-out transform hover:scale-105 shadow-lg text-sm">Decimales (2dp)</button>
+                           <button id="loadSampleDec4Btn" class="w-full bg-cyan-500 text-white font-bold py-2 px-3 rounded-xl hover:bg-cyan-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 transition duration-300 ease-in-out transform hover:scale-105 shadow-lg text-sm">Decimales (4dp)</button>
+                           <button id="loadSampleQualBtn" class="w-full bg-sky-500 text-white font-bold py-2 px-3 rounded-xl hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 transition duration-300 ease-in-out transform hover:scale-105 shadow-lg text-sm">Cualitativos (200)</button>
+                        </div>
+                    </div>
+                     <p class="text-xs text-gray-500 text-center mt-2">Nota: Grandes cantidades de datos (>10,000) pueden ralentizar el navegador.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="results" class="space-y-8">
+             <div id="initialState" class="main-card p-8 text-center fade-in">
+                <svg class="w-24 h-24 mx-auto text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V8a2 2 0 00-2-2H6a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                <h2 class="text-2xl font-bold text-gray-700 mt-4">Listo para Analizar</h2>
+                <p class="text-gray-500 mt-2">Pega tus datos en el área de texto o carga un conjunto de datos de ejemplo para comenzar.</p>
+            </div>
+        </div>
+    </main>
+    
+    <a href="https://wa.me/51903422507" class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.9 4.44-9.9 9.9 0 1.77.47 3.45 1.37 4.9L2 22l5.25-1.37c1.45.9 3.13 1.37 4.9 1.37 5.46 0 9.9-4.44 9.9-9.9s-4.44-9.9-9.9-9.9zm0 18c-1.58 0-3.06-.45-4.34-1.23l-.31-.18-3.26.85.87-3.18-.2-.33c-.8-1.29-1.23-2.77-1.23-4.31 0-4.31 3.5-7.81 7.81-7.81s7.81 3.5 7.81 7.81-3.5 7.81-7.81 7.81zm4.07-5.96c-.22-.11-.79-.39-.92-.44-.13-.05-.22-.05-.31.05-.09.11-.34.44-.42.54-.07.11-.15.11-.28.05-.13-.05-.55-.2-.7-.29-.14-.08-.28-.18-.4-.26-.82-.54-1.37-1.29-1.82-2.02-.12-.22-.01-.34.1-.44.09-.09.2-.23.29-.34.09-.11.13-.19.18-.31.05-.13.03-.24-.01-.34-.05-.08-.31-.76-.42-1.04-.11-.27-.22-.24-.31-.24h-.31c-.13 0-.34.05-.52.26-.18.22-.69.67-.69 1.62s.71 1.88.81 2c.09.11 1.39 2.13 3.41 3.01.49.21.88.34 1.18.44.49.17.63.14.86.12.24-.02.79-.32.9-.63.11-.31.11-.58.08-.63-.04-.04-.13-.09-.28-.15z"/></svg>
+    </a>
+
+    <footer class="app-footer">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
+            <div class="lg:col-span-1">
+                <h4 class="text-xl">Sobre el Programa</h4>
+                <ul><li>Análisis Descriptivo</li><li>Visualización de Datos</li></ul>
+            </div>
+            
+            <div class="lg:col-span-2">
+                <h4 class="text-xl">Creador</h4>
+                <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <div class="flex-shrink-0 flex gap-4">
+                        <img src="https://i.ibb.co/3yL8JX3f/2.png" alt="Logo UNAS" class="h-20 w-20 object-contain">
+                        <img src="https://i.ibb.co/GvwLjND4/1.png" alt="Logo Escuela" class="h-20 w-20 object-contain">
+                    </div>
+                    <div>
+                        <p class="text-lg font-semibold text-white">José Caballero Livaque</p>
+                        <p class="text-sm mt-1">Estudiante, <span class="font-medium">UNIVERSIDAD NACIONAL AGRARIA DE LA SELVA</span></p>
+                        <p class="text-xs text-gray-400 mt-1">FACULTAD DE RECURSOS NATURALES RENOVABLES</p>
+                        <p class="text-xs text-gray-400">ESCUELA PROFESIONAL DE INGENIERÍA EN CONSERVACIÓN DE SUELOS Y AGUA</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="text-xl">Soporte y Donaciones</h4>
+                <ul>
+                    <li><a href="https://wa.me/51903422507" target="_blank">Contactar por WhatsApp</a></li>
+                    <li>Reportar un error</li>
+                </ul>
+                <p class="text-sm mt-4 mb-2">Si esta herramienta te es útil, considera apoyar su desarrollo:</p>
+                <img src="https://i.ibb.co/zh4TR6tD/Imagen-de-Whats-App-2025-10-18-a-las-00-25-27-96e5a932.jpg" alt="Código QR para donar" class="w-24 h-24 rounded-lg shadow-md">
+            </div>
+        </div>
+        <div class="copyright">&copy; 2025 P4INN.</div>
+    </footer>
+
+    <div id="loadingOverlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex flex-col items-center justify-center z-50 hidden transition-opacity duration-300">
+        <svg class="animate-spin h-16 w-16 text-white mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-white text-2xl font-bold tracking-widest animate-pulse">Cargando...</p>
+        <p id="countdown" class="text-white text-7xl font-bold mt-2"></p>
+    </div>
+
+    <script>
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const analyzeBtnIcon = document.getElementById('analyzeBtnIcon');
+        const analyzeBtnText = document.getElementById('analyzeBtnText');
+        const resultsDiv = document.getElementById('results');
+        
+        // --- Función para generar datos aleatorios ---
+        const generateRandomData = (type = 'decimal', decimals = 2) => {
+            const data = [];
+            const count = 200; // Generar 200 números
+            const min = 10;
+            const max = 100;
+            
+            if (type === 'qualitative') {
+                const categories = ["Bueno", "Regular", "Malo", "Muy Bueno", "Optimo"];
+                for (let i = 0; i < count; i++) {
+                    data.push(categories[Math.floor(Math.random() * categories.length)]);
+                }
+            } else { // 'integer' or 'decimal'
+                for (let i = 0; i < count; i++) {
+                    let randomNumber = Math.random() * (max - min) + min;
+                    if (type === 'decimal') { 
+                        data.push(randomNumber.toFixed(decimals));
+                    } else { 
+                        data.push(Math.floor(randomNumber)); // Entero
+                    }
+                }
+            }
+            document.getElementById('rawData').value = data.join(', ');
+        };
+
+        // --- Event Listeners para botones de ejemplo ---
+        document.getElementById('loadSampleIntBtn').addEventListener('click', () => generateRandomData('integer'));
+        document.getElementById('loadSampleDec2Btn').addEventListener('click', () => generateRandomData('decimal', 2));
+        document.getElementById('loadSampleDec4Btn').addEventListener('click', () => generateRandomData('decimal', 4));
+        document.getElementById('loadSampleQualBtn').addEventListener('click', () => generateRandomData('qualitative'));
+
+        
+        // --- Event Listener para Analizar ---
+        analyzeBtn.addEventListener('click', () => {
+            const variableNameInput = document.getElementById('variableName');
+            const rawDataInput = document.getElementById('rawData');
+            
+            const variableName = variableNameInput.value;
+            const rawData = rawDataInput.value;
+            const histColor = document.getElementById('histColor').value;
+            
+            // --- INICIO DE VALIDACIÓN ---
+            resultsDiv.innerHTML = ''; // Limpiar resultados anteriores
+            variableNameInput.classList.remove('border-red-500', 'ring-red-500');
+            rawDataInput.classList.remove('border-red-500', 'ring-red-500');
+
+            // 1. Validación: Nombre de Variable no puede estar vacío
+            if (variableName.trim() === '') {
+                resultsDiv.innerHTML = `<div class="main-card p-6 text-center fade-in error-box"><h3>Error de Validación</h3><p class="mt-2">Por favor, ingrese un nombre para la variable antes de analizar.</p></div>`;
+                variableNameInput.classList.add('border-red-500', 'ring-red-500'); // Resaltar campo
+                variableNameInput.focus();
+                return;
+            }
+            
+            // 2. Sanitización de Datos: Reemplazar múltiples delimitadores y espacios
+            const cl
